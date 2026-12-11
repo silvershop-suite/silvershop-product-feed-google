@@ -113,4 +113,20 @@ class RssGFormatTest extends SapphireTest
         $this->assertSame('http://base.google.com/ns/1.0', $dom->documentElement?->getAttribute('xmlns:g'));
         $this->assertStringContainsString('<title>My Shop</title>', $xml);
     }
+
+    public function testOneOddCharacterDoesNotBreakTheFile(): void
+    {
+        $item = $this->format->renderItem([
+            'g:id' => 'MUG-1',
+            'title' => "Mug\x0Bblue\x00",
+            'description' => "Caf\xE9 mug, \u{00E9}t\u{00E9} \u{1F600}",
+        ]);
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+            . '<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0"><channel>' . $item . '</channel></rss>';
+
+        $dom = new DOMDocument();
+        $this->assertTrue(@$dom->loadXML($xml), 'The channel can read the whole file.');
+        $this->assertSame('Mugblue', $dom->getElementsByTagName('title')->item(0)?->textContent);
+        $this->assertSame("Caf? mug, \u{00E9}t\u{00E9} \u{1F600}", $dom->getElementsByTagName('description')->item(0)?->textContent);
+    }
 }
